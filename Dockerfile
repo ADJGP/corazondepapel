@@ -1,45 +1,27 @@
-# syntax = docker/dockerfile:1
+# syntax=docker/dockerfile:1
 
-# Adjust NODE_VERSION as desired
-ARG NODE_VERSION=22.21.1
-FROM node:${NODE_VERSION}-slim AS base
-
-LABEL fly_launch_runtime="Node.js"
-
-# Node.js app lives here
+# --- build: instala dependencias y compila el frontend ---
+FROM node:22-bookworm-slim AS build
 WORKDIR /app
 
-# Set production environment
-ENV NODE_ENV="production"
+COPY package.json package-lock.json ./
+RUN npm ci
 
-
-# Throw-away build stage to reduce size of final image
-FROM base AS build
-
-# Install packages needed to build node modules
-RUN apt-get update -qq && \
-    apt-get install --no-install-recommends -y build-essential node-gyp pkg-config python-is-python3
-
-# Install node modules
-COPY package-lock.json package.json ./
-RUN npm ci --include=dev
-
-# Copy application code
 COPY . .
+RUN npm run build && npm prune --omit=dev
 
-# Build application
-RUN npm run build
+# --- runtime: solo lo necesario para servir la API y dist/ ---
+FROM node:22-bookworm-slim
+WORKDIR /app
 
-# Remove development dependencies
-RUN npm prune --omit=dev
+ENV NODE_ENV=production
+ENV PORT=8080
 
+COPY --from=build /app/package.json /app/package-lock.json ./
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/server ./server
+COPY --from=build /app/dist ./dist
+COPY --from=build /app/public ./public
 
-# Final stage for app image
-FROM base
-
-# Copy built application
-COPY --from=build /app /app
-
-# Start the server by default, this can be overwritten at runtime
-EXPOSE 3000
-CMD [ "npm", "run", "start" ]
+EXPOSE 8080
+CMD ["node", "server/serve.js"]

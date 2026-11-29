@@ -262,6 +262,66 @@ curl -fsS https://tu-dominio/api/payment-info > /dev/null && echo OK
 Si añades columnas nuevas, ejecuta el `supabase/schema.sql` actualizado en el SQL Editor
 (los `create table if not exists` no rompen lo existente).
 
+## Despliegue en Fly.io
+
+El repositorio incluye `Dockerfile`, `.dockerignore` y `fly.toml` listos para Fly.io.
+La app corre como un proceso Node normal en un contenedor; Supabase y Cloudinary
+siguen siendo externos, así que la máquina no necesita volumen persistente.
+
+### 1. Instalar y autenticar
+
+```bash
+curl -L https://fly.io/install.sh | sh   # instala flyctl
+export FLYCTL_INSTALL="$HOME/.fly"; export PATH="$FLYCTL_INSTALL/bin:$PATH"
+fly auth signup                          # o `fly auth login`
+```
+
+### 2. Crear la app
+
+La app en `fly.toml` se llama `corazondepapel` (URL `https://corazondepapel.fly.dev`). Si ese
+nombre no está disponible, cambia `app` en `fly.toml` o usa otro:
+
+```bash
+fly launch --no-deploy                   # lee fly.toml (región iad, puerto 8080)
+```
+
+### 3. Cargar las variables (secretos)
+
+```bash
+fly secrets set \
+  SUPABASE_URL="https://tu-proyecto.supabase.co" \
+  SUPABASE_SERVICE_ROLE_KEY="..." \
+  CLOUDINARY_CLOUD_NAME="..." \
+  CLOUDINARY_API_KEY="..." \
+  CLOUDINARY_API_SECRET="..." \
+  ADMIN_TOKEN="..." \
+  PUBLIC_URL="https://corazondepapel.fly.dev"
+```
+
+Añade también, si los usas: `ADMIN_EMAIL`, `RESEND_API_KEY`, `MAIL_FROM`, `PRICE_LABEL`,
+`PRICE_NOTE`, `BINANCE_PAY_ID`, `BINANCE_PAY_NAME`, `PAGO_MOVIL_*`.
+
+- `PUBLIC_URL` debe ser la URL final (`https://<app>.fly.dev`): es la que va dentro del QR.
+- No incluyas comillas dentro del valor; la shell ya las quita en `fly secrets set`.
+- `fly secrets import < .env` también sirve, pero guarda las comillas literalmente: quita
+  las comillas del `.env` antes de importarlo.
+
+### 4. Desplegar
+
+```bash
+fly deploy
+fly logs
+curl -fsS https://corazondepapel.fly.dev/api/payment-info && echo OK
+```
+
+Cada `fly deploy` reconstruye la imagen (instala dependencias, compila `dist/`) y reinicia
+la máquina. Para ver o cambiar secretos: `fly secrets list` y `fly secrets set`.
+
+Con `auto_stop_machines = "stop"` y `min_machines_running = 0` la máquina se apaga sin
+tráfico y arranca en la primera petición (unos segundos de espera); el health check de
+`fly.toml` consulta `/api/payment-info` cada 30 s. Si prefieres que esté siempre encendida,
+pon `min_machines_running = 1`.
+
 ## Cómo funciona el pago
 
 1. La persona completa los tres pasos del editor (tipo, detalles, mensaje y diseño).

@@ -37,7 +37,10 @@ const uploadsDir = path.join(here, 'uploads')
 fs.mkdirSync(uploadsDir, { recursive: true })
 
 const isProd = process.env.NODE_ENV === 'production'
-const PORT = Number(process.env.PORT || 5173)
+// En producción escuchamos en 8080 por defecto (el puerto que espera fly.toml),
+// aunque Fly no inyecte PORT. En desarrollo usamos el 5173 de Vite.
+const PORT = Number(process.env.PORT || (isProd ? 8080 : 5173))
+const HOST = process.env.HOST || '0.0.0.0'
 
 const app = express()
 app.disable('x-powered-by')
@@ -557,8 +560,8 @@ app.use((err, _req, res, _next) => {
     .json({ error: err.status ? err.message : 'Algo salió mal. Inténtalo de nuevo.' })
 })
 
-app.listen(PORT, () => {
-  console.log(`✦ Corazón de Papel en http://localhost:${PORT}`)
+app.listen(PORT, HOST, () => {
+  console.log(`✦ Corazón de Papel escuchando en http://${HOST}:${PORT} (${isProd ? 'producción' : 'desarrollo'})`)
   if (!databaseConfigured()) {
     console.warn(
       '✦ Supabase sin configurar: define SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY (ver .env.example).',
