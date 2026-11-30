@@ -8,6 +8,19 @@ primary_region = "iad"
 [env]
   NODE_ENV = "production"
   PORT = "8080"
+  PRICE_LABEL = "5 USD"
+  PRICE_NOTE = "Un pago único por regalo. Incluye el QR, la página y las ediciones que quieras."
+  BINANCE_PAY_ID = "gonzalezalexis034@gmail.com"
+  BINANCE_PAY_NAME = ""
+  PAGO_MOVIL_BANK = "Banco Mercantil 0105"
+  PAGO_MOVIL_PHONE = "04165469068"
+  PAGO_MOVIL_ID = "V-23520344"
+  PAGO_MOVIL_HOLDER = ""
+  PAGO_MOVIL_AMOUNT = ""
+  ADMIN_TOKEN = ""
+  ADMIN_EMAIL = ""
+  RESEND_API_KEY = ""
+  MAIL_FROM = "Corazón de Papel <onboarding@resend.dev>"
 
 [http_service]
   internal_port = 8080
