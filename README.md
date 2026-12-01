@@ -36,8 +36,10 @@ Variables de entorno (se cargan desde `.env`; lo que venga del shell tiene prior
 | `PAGO_MOVIL_HOLDER`  | Nombre del titular (opcional; si falta no se muestra).              |
 | `PAGO_MOVIL_AMOUNT`  | Monto en bolívares que se muestra al cliente (opcional).            |
 | `ADMIN_TOKEN`        | Clave del panel `/admin` para aprobar o rechazar pagos. Sin ella el panel queda desactivado. |
-| `RESEND_API_KEY`     | Clave de [Resend](https://resend.com) para enviar el QR por correo.  |
-| `MAIL_FROM`          | Remitente verificado en Resend (por defecto `onboarding@resend.dev`). |
+| `GMAIL_USER`         | Correo de Gmail desde el que se envían el QR y los avisos.          |
+| `GMAIL_APP_PASSWORD` | Contraseña de aplicación de Gmail (16 caracteres, requiere 2FA).     |
+| `RESEND_API_KEY`     | Clave de [Resend](https://resend.com); alternativa a Gmail.          |
+| `MAIL_FROM`          | Remitente del correo (por defecto `Corazón de Papel <GMAIL_USER>`). |
 | `ADMIN_EMAIL`        | Correo que recibe un aviso con cada comprobante nuevo (opcional).    |
 | `SUPABASE_URL`       | URL del proyecto de Supabase (Project Settings → API).               |
 | `SUPABASE_SERVICE_ROLE_KEY` | Clave `service_role` de Supabase. **Secreta: solo en el servidor.** |
@@ -115,9 +117,12 @@ SUPABASE_SERVICE_ROLE_KEY=eyJ...
 CLOUDINARY_CLOUD_NAME=tu-cloud
 CLOUDINARY_API_KEY=123456789012345
 CLOUDINARY_API_SECRET=abc...
-RESEND_API_KEY=re_...
-MAIL_FROM="Corazón de Papel <hola@tudominio.com>"
-ADMIN_EMAIL=tu-correo@tudominio.com
+GMAIL_USER=tu-correo@gmail.com
+GMAIL_APP_PASSWORD=abcd efgh ijkl mnop
+# Alternativa con dominio propio verificado en Resend:
+# RESEND_API_KEY=re_...
+# MAIL_FROM="Corazón de Papel <hola@tudominio.com>"
+ADMIN_EMAIL=tu-correo@gmail.com
 ```
 
 - `PUBLIC_URL` es la URL que se escribe dentro del QR y de los correos. Si queda mal,
@@ -126,8 +131,14 @@ el QR apuntará al lugar equivocado.
 desactivado.
 - La `service_role` de Supabase y el `API secret` de Cloudinary omiten RLS/firmas: son
 credenciales de servidor. No las pongas en el frontend ni en un repositorio.
-- Para que Resend entregue a tus clientes, verifica el dominio y usa un `MAIL_FROM` de
-esu dominio. `onboarding@resend.dev` solo entrega al correo del dueño de la cuenta.
+- **Gmail (recomendado sin dominio propio):** activa la verificación en dos pasos y crea
+  una [contraseña de aplicación](https://myaccount.google.com/apppasswords). Pon el correo
+  en `GMAIL_USER` y la contraseña de 16 caracteres en `GMAIL_APP_PASSWORD`. Gmail tiene
+  límites de envío diarios y puede marcar como spam; para volumen alto usa un dominio.
+- **Resend:** requiere verificar un dominio propio con registros DNS (no sirve
+  `corazondepapel.fly.dev`, porque la DNS de `fly.dev` es de Fly). `onboarding@resend.dev`
+  solo entrega al correo del dueño de la cuenta, así que falla con `resend_403` al enviar
+  a un cliente.
 - Completa también los datos de Binance Pay y Pago Móvil de la tabla anterior.
 - Protege el archivo: `chmod 600 .env` y que sea legible por el usuario del servicio.
 
@@ -335,20 +346,20 @@ pon `min_machines_running = 1`.
    por correo y el regalo se abre.
 6. En `/cartera` la persona ve sus regalos, el estado del pago, el enlace y el QR.
 
-El correo es opcional: sin `RESEND_API_KEY` el pago se aprueba igual, el QR queda en la
-cartera y el aviso de comprobante pendiente aparece en el log del servidor.
+El correo es opcional: sin transporte configurado el pago se aprueba igual, el QR queda en
+la cartera y el aviso de comprobante pendiente aparece en el log del servidor. El orden de
+transportes es: Gmail SMTP (`GMAIL_USER` + `GMAIL_APP_PASSWORD`) y, si no está, Resend
+(`RESEND_API_KEY`).
 
-Con el remitente de pruebas `onboarding@resend.dev`, Resend solo entrega al correo del
-dueño de la cuenta. Para enviar a tus clientes, verifica un dominio en Resend y ajusta
-`MAIL_FROM`.
+Si usas Resend con el remitente de pruebas `onboarding@resend.dev`, solo entrega al correo
+del dueño de la cuenta (`resend_403`); para clientes hace falta un dominio verificado o
+Gmail.
 
 ## Qué incluye
 
-- **Tres tipos de regalo:** romántico (contador desde la fecha de inicio),
-  cumpleaños (cuenta atrás y edad) y Navidad (cuenta atrás al 25 de diciembre).
-- **Trece plantillas con estructura propia:** clásico, póster, álbum, carta y tarjeta,
-  repartidas por tipo. Navidad incluye tarjeta, carta a Papá Noel y carta al Niño Jesús.
-  Cada plantilla trae su paleta, tipografía, textura y partículas (corazones, confeti, nieve).
+- **Un tipo de regalo:** romántico (contador desde la fecha de inicio).
+- **Tres temas de color:** clásico, rojo intenso y rosa, con la misma estructura.
+  Cada tema trae su paleta, textura y partículas propias.
 - **Editor con vista previa en vivo** en un marco de teléfono, en cuatro pasos.
 - **Fotos:** hasta 12 por regalo (portada + galería), subida con validación de tipo y
   tamaño, visor a pantalla completa.

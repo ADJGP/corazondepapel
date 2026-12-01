@@ -38,6 +38,19 @@ async function load() {
   }
 }
 
+function mailErrorText(reason) {
+  const messages = {
+    missing_key: 'falta RESEND_API_KEY en el servidor',
+    missing_email: 'el regalo no tiene correo de contacto',
+    resend_403:
+      'Resend rechazó el destinatario: con el remitente de pruebas solo se puede enviar al correo dueño de la cuenta. Verifica un dominio propio o cambia de remitente',
+    resend_422: 'Resend rechazó los datos del envío',
+    smtp: 'Gmail rechazó el envío (revisa GMAIL_USER y la contraseña de aplicación)',
+    network: 'no hubo conexión con el servidor de correo',
+  }
+  return messages[reason] || reason
+}
+
 async function review(gift, action) {
   busy.value = gift.id
   error.value = ''
@@ -54,7 +67,7 @@ async function review(gift, action) {
       action === 'approve'
         ? data.emailed
           ? `Pago aprobado y QR enviado a ${gift.email}.`
-          : `Pago aprobado. No se pudo enviar el correo (${data.mailReason}); el QR ya está en la cartera.`
+          : `Pago aprobado. No se pudo enviar el correo: ${mailErrorText(data.mailReason)}. El QR ya está en la cartera.`
         : 'Pago rechazado. El regalo queda bloqueado.'
     await load()
     notice.value = message

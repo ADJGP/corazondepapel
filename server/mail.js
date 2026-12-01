@@ -2,12 +2,45 @@
  * Correos de la tienda: el QR cuando se valida el pago y el aviso de comprobante nuevo
  * para el administrador.
  *
- * Usa la API de Resend (https://resend.com) mediante `fetch`, sin SDK ni dependencias.
- * Si `RESEND_API_KEY` no está configurada, el envío se omite y queda registrado en el
- * log: el regalo se aprueba igual y el QR aparece en la cartera de la cuenta.
+ * Dos transportes, en este orden:
+ * 1. Gmail (SMTP con contraseña de aplicación) si existen `GMAIL_USER` y
+ *    `GMAIL_APP_PASSWORD`. Sirve para enviar a cualquier cliente sin dominio propio.
+ * 2. Resend (https://resend.com) por `fetch` si solo está `RESEND_API_KEY`.
+ *
+ * Si no hay transporte configurado, el envío se omite y queda registrado en el log:
+ * el regalo se aprueba igual y el QR aparece en la cartera de la cuenta.
  */
 
+import nodemailer from 'nodemailer'
+
 const RESEND_URL = 'https://api.resend.com/emails'
+
+let smtpTransport = null
+
+function smtpConfigured() {
+  return Boolean(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD)
+}
+
+function getSmtpTransport() {
+  if (!smtpTransport) {
+    smtpTransport = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: process.env.GMAIL_USER,
+        // Google muestra la contraseña de aplicación en grupos de 4: quitamos espacios.
+        pass: String(process.env.GMAIL_APP_PASSWORD).replace(/\s+/g, ''),
+      },
+    })
+  }
+  return smtpTransport
+}
+
+/** Remitente para SMTP: el de `MAIL_FROM`, salvo que sea el de pruebas de Resend. */
+function smtpFrom() {
+  const configured = process.env.MAIL_FROM || ''
+  if (configured && !/resend\.dev/i.test(configured)) return configured
+  return `Corazón de Papel <${process.env.GMAIL_USER}>`
+}
 
 function escapeHtml(value = '') {
   return String(value)
@@ -18,11 +51,31 @@ function escapeHtml(value = '') {
 }
 
 export function mailConfigured() {
-  return Boolean(process.env.RESEND_API_KEY)
+  return smtpConfigured() || Boolean(process.env.RESEND_API_KEY)
 }
 
-/** Envía un correo con la API de Resend y devuelve un resultado sin lanzar errores. */
+/** Envía un correo y devuelve un resultado sin lanzar errores. */
 async function deliver({ to, subject, html, attachments = [] }) {
+  if (smtpConfigured()) {
+    try {
+      await getSmtpTransport().sendMail({
+        from: smtpFrom(),
+        to,
+        subject,
+        html,
+        attachments: attachments.map((file) => ({
+          filename: file.filename,
+          content: Buffer.from(file.content, 'base64'),
+          contentType: file.content_type,
+          cid: file.content_id,
+        })),
+      })
+      return { sent: true }
+    } catch (err) {
+      return { sent: false, reason: 'smtp', detail: String(err.message).slice(0, 300) }
+    }
+  }
+
   const from = process.env.MAIL_FROM || 'Corazón de Papel <onboarding@resend.dev>'
   try {
     const res = await fetch(RESEND_URL, {
@@ -37,6 +90,7 @@ async function deliver({ to, subject, html, attachments = [] }) {
       const detail = await res.text().catch(() => '')
       return { sent: false, reason: `resend_${res.status}`, detail: detail.slice(0, 300) }
     }
+
     return { sent: true }
   } catch (err) {
     return { sent: false, reason: 'network', detail: err.message }

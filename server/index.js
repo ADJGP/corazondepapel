@@ -507,9 +507,17 @@ app.post('/api/admin/payments/:id/approve', async (req, res) => {
       color: { dark: '#1c1917', light: '#ffffff' },
     })
     mail = await sendGiftQrEmail({ to: updated.email, gift: updated, url, qrPng })
-    if (mail.sent) await markQrSent(updated.id)
+    if (mail.sent) {
+      console.log(`✦ QR de ${updated.id} enviado a ${updated.email}.`)
+      await markQrSent(updated.id)
+    } else {
+      console.warn(
+        `✦ QR de ${updated.id} no enviado (${mail.reason})${mail.detail ? `: ${mail.detail}` : ''}`,
+      )
+    }
   } catch (err) {
     mail = { sent: false, reason: 'error', detail: err.message }
+    console.error(`✦ Error enviando el QR de ${updated.id}:`, err)
   }
   res.json({
     gift: walletGift(req, await getGift(updated.id)),
