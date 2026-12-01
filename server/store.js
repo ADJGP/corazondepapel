@@ -7,7 +7,7 @@ import { dbError, supabase } from './supabase.js'
  * Las funciones que tocan la base de datos son asíncronas: la API las espera con await.
  */
 
-export const KINDS = ['romantic', 'birthday', 'christmas']
+export const KINDS = ['romantic']
 export const THEMES = [
   'blush',
   'midnight',
@@ -29,14 +29,6 @@ export const TEMPLATES = [
   'jardin',
   'terciopelo',
   'amanecer',
-  'fiesta',
-  'cielo',
-  'pastel',
-  'confeti',
-  'neon',
-  'navidad',
-  'papa-noel',
-  'nino-jesus',
 ]
 export const STATUSES = ['review', 'approved', 'rejected']
 export const PAYMENT_METHODS = ['binance', 'pago_movil']
@@ -110,11 +102,11 @@ export function normalizeGift(input = {}) {
 }
 
 export function defaultTheme(kind) {
-  return kind === 'birthday' ? 'fiesta' : kind === 'christmas' ? 'navidad' : 'blush'
+  return 'blush'
 }
 
 export function defaultTemplate(kind) {
-  return kind === 'birthday' ? 'fiesta' : kind === 'christmas' ? 'navidad' : 'rubor'
+  return 'rubor'
 }
 
 export function normalizeYouTube(raw) {

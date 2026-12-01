@@ -426,3 +426,8 @@ y `/admin` (validación de pagos).
 1. Cobro automático con una pasarela y conciliación de pagos.
 2. Recuperación de contraseña por correo y sesiones revocables.
 3. Editor de texto enriquecido y videos cortos en la galería.
+
+## History
+
+- 2026-11-30: Created initial README and rules documentation for project status.
+- 2026-11-30: La música del regalo solo suena al pulsar el nuevo botón con forma de corazón (sin autoplay). Se dejó únicamente el tipo romántico con tres temas de color (Clásico, Rojo intenso y Rosa).

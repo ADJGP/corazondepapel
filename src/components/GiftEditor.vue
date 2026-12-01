@@ -40,21 +40,35 @@ const payForm = reactive({
   proof: '',
 })
 
-const kind = computed(() => KIND_MAP[form.kind] || KINDS[0])
+const ROMANTIC_KIND = 'romantic'
 
-// Plantillas propias de cada tipo; si un regalo antiguo usa una que ya no está
-// en la lista, la mantenemos visible para no cambiarla sin querer.
-const templateOptions = computed(() => {
-  const forKind = TEMPLATES.filter((template) => template.kind === form.kind)
-  const current = TEMPLATE_MAP[form.template]
-  return current && !forKind.some((template) => template.id === current.id)
-    ? [current, ...forKind]
-    : forKind
+const kind = computed(() => {
+  if (form.kind === ROMANTIC_KIND) return KIND_MAP['romantic']
+  return KINDS[0]
 })
 
-function selectTemplate(template) {
-  form.template = template.id
-  form.theme = template.theme
+// Temas del regalo romántico: mismo diseño, solo cambian los colores.
+const themeOptions = computed(() => {
+  const options = [
+    { id: 'blush', theme: 'blush', label: 'Clásico', mood: 'Colores claros' },
+    { id: 'terciopelo', theme: 'terciopelo', label: 'Rojo intenso', mood: 'Burdeos y romance' },
+    { id: 'pastel', theme: 'pastel', label: 'Rosa', mood: 'Rosa y menta' },
+  ]
+  // Regalos antiguos con otro tema: lo mantenemos visible para no cambiarlo sin querer.
+  if (THEMES[form.theme] && !options.some((option) => option.theme === form.theme)) {
+    options.push({
+      id: form.theme,
+      theme: form.theme,
+      label: THEMES[form.theme].label,
+      mood: THEMES[form.theme].mood || 'Tema actual',
+    })
+  }
+  return options
+})
+
+function selectTheme(option) {
+  // Solo cambia el color: la estructura de la página se mantiene.
+  form.theme = option.theme
 }
 
 const steps = ['Tipo de regalo', 'Los detalles', 'Mensaje y diseño', 'Pago']
@@ -73,6 +87,8 @@ function selectKind(nextKind) {
     form.theme = nextTemplate.theme
   }
   form.kind = nextKind.id
+  // Si no es romantic, forzamos a romantic
+  if (form.kind !== ROMANTIC_KIND) form.kind = ROMANTIC_KIND
 }
 
 function show(index) {
@@ -690,23 +706,22 @@ const publicLink = computed(() => result.value?.url || '')
               </label>
 
               <div class="field">
-                <span class="field-label">Plantilla</span>
+                <span class="field-label">Tema</span>
                 <div class="grid grid-cols-2 gap-2.5">
                   <button
-                    v-for="option in templateOptions"
+                    v-for="option in themeOptions"
                     :key="option.id"
                     type="button"
                     class="flex items-start gap-3 rounded-xl border p-2.5 text-left transition"
                     :class="
-                      form.template === option.id
+                      form.theme === option.theme
                         ? 'border-[var(--ink)] bg-white'
                         : 'border-[var(--line)] hover:bg-white/60'
                     "
-                    @click="selectTemplate(option)"
+                    @click="selectTheme(option)"
                   >
                     <span
-                      class="template-thumb"
-                      :class="`is-${option.layout}`"
+                      class="template-thumb is-classic"
                       :style="{
                         background: THEMES[option.theme].bg,
                         borderColor: THEMES[option.theme].line,
@@ -733,7 +748,7 @@ const publicLink = computed(() => result.value?.url || '')
                   </button>
                 </div>
                 <span class="field-hint">
-                  Cada plantilla cambia la estructura de la página, no solo los colores.
+                  Cada tema cambia los colores de la página.
                 </span>
               </div>
             </div>

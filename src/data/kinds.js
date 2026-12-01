@@ -16,40 +16,6 @@ export const KINDS = [
     counterLabel: 'Juntos desde entonces',
     closing: 'Con todo mi amor',
   },
-  {
-    id: 'birthday',
-    name: 'Cumpleaños',
-    tagline: 'Un detalle que no se olvida',
-    emoji: '🎂',
-    eyebrow: 'Feliz cumpleaños',
-    defaultTheme: 'fiesta',
-    defaultTemplate: 'fiesta',
-    dateLabel: 'Su fecha de nacimiento',
-    dateHint: 'Con ella calculamos su edad y la cuenta atrás.',
-    placeLabel: 'Dónde lo celebrarán (opcional)',
-    headlineDefault: 'Hoy el mundo\ncelebra que existes.',
-    messagePlaceholder:
-      'Dedícale unas palabras: lo que admiras de esa persona, un deseo para este año, una broma que solo ustedes entienden…',
-    counterLabel: 'Cuenta atrás para tu día',
-    closing: 'Con cariño',
-  },
-  {
-    id: 'christmas',
-    name: 'Navidad',
-    tagline: 'Para quien está lejos o muy cerca',
-    emoji: '🎄',
-    eyebrow: 'Feliz Navidad',
-    defaultTheme: 'navidad',
-    defaultTemplate: 'navidad',
-    dateLabel: 'Desde cuándo se conocen (opcional)',
-    dateHint: 'Si lo completas, añadimos un contador de tiempo juntos.',
-    placeLabel: 'Dónde estarán esta Navidad (opcional)',
-    headlineDefault: 'La Navidad sabe a ti\ny a todo lo que viene.',
-    messagePlaceholder:
-      'Escribe tu mensaje de Navidad: gratitud, recuerdos, un deseo para el año que empieza…',
-    counterLabel: 'Faltan para Navidad',
-    closing: 'Con amor, esta Navidad',
-  },
 ]
 
 export const KIND_MAP = Object.fromEntries(KINDS.map((k) => [k.id, k]))

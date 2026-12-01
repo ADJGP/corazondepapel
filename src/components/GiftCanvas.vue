@@ -435,15 +435,16 @@ function openPhoto(index) {
 
     <button
       v-if="gift.music"
-      class="music-dock"
+      class="heart-dock"
+      :class="{ playing }"
       type="button"
       :aria-label="playing ? 'Pausar música' : 'Reproducir música'"
+      :aria-pressed="playing"
+      :title="playing ? 'Silenciar' : 'Nuestra canción'"
       @click="toggleMusic"
     >
-      <span class="bars" :class="{ paused: !playing }" aria-hidden="true">
-        <i></i><i></i><i></i><i></i>
-      </span>
-      <span>{{ playing ? 'Silenciar' : 'Nuestra canción' }}</span>
+      <span class="heart" aria-hidden="true"></span>
+      <span class="heart-label">Nuestra canción</span>
     </button>
 
     <iframe
@@ -891,59 +892,95 @@ main {
 
 /* ---------- música ---------- */
 
-.music-dock {
+.heart-dock {
   position: fixed;
   right: clamp(0.9rem, 3vw, 1.8rem);
   bottom: clamp(0.9rem, 3vw, 1.8rem);
   z-index: 5;
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0.7rem 1.05rem;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--card) 78%, transparent);
-  backdrop-filter: blur(14px);
-  color: var(--ink);
-  font-size: 0.66rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  gap: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  border: 0;
+  background: transparent;
   cursor: pointer;
-  transition: transform 0.35s ease, box-shadow 0.35s ease;
-  box-shadow: 0 16px 30px -22px color-mix(in srgb, var(--ink) 70%, transparent);
+  transition: transform 0.35s ease;
 }
-.is-preview .music-dock {
+.is-preview .heart-dock {
   position: absolute;
   right: 0.8rem;
   bottom: 0.8rem;
-  padding: 0.5rem 0.8rem;
-  font-size: 0.55rem;
+  gap: 0.35rem;
+  padding: 0.2rem 0.4rem;
 }
-.music-dock:hover {
-  transform: translateY(-2px);
+.heart-dock:hover {
+  transform: translateY(-2px) scale(1.04);
 }
-.bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 13px;
+.heart-dock:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 14px;
 }
-.bars i {
-  width: 2px;
+.heart {
+  position: relative;
+  display: block;
+  width: 30px;
+  height: 30px;
+  transform: rotate(-45deg);
   background: var(--accent);
-  animation: bounce 1s ease-in-out infinite;
-  height: 100%;
+  border-radius: 3px 3px 3px 6px;
+  opacity: 0.82;
+  transition: opacity 0.3s ease, box-shadow 0.3s ease;
+  box-shadow: 0 12px 24px -14px color-mix(in srgb, var(--accent) 85%, transparent);
 }
-.bars i:nth-child(2) { animation-delay: 0.18s; }
-.bars i:nth-child(3) { animation-delay: 0.36s; }
-.bars i:nth-child(4) { animation-delay: 0.54s; }
-.bars.paused i {
-  animation-play-state: paused;
-  height: 30%;
+.heart::before,
+.heart::after {
+  content: '';
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: inherit;
 }
-@keyframes bounce {
-  0%, 100% { height: 25%; }
-  50% { height: 100%; }
+.heart::before {
+  top: -15px;
+  left: 0;
+}
+.heart::after {
+  top: 0;
+  left: 15px;
+}
+.heart-label {
+  font-size: 0.56rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.is-preview .heart-label {
+  font-size: 0.48rem;
+  letter-spacing: 0.14em;
+}
+.heart-dock.playing .heart-label {
+  color: var(--accent);
+}
+.heart-dock.playing .heart {
+  opacity: 1;
+  animation: heartbeat 1.8s ease-in-out infinite;
+}
+@keyframes heartbeat {
+  0%, 100% { transform: rotate(-45deg) scale(1); }
+  10% { transform: rotate(-45deg) scale(1.14); }
+  20% { transform: rotate(-45deg) scale(1); }
+  30% { transform: rotate(-45deg) scale(1.09); }
+  45% { transform: rotate(-45deg) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .heart-dock.playing .heart {
+    animation: none;
+  }
 }
 
 .yt {

@@ -12,15 +12,11 @@ const demoQr = computed(() =>
     : '',
 )
 
-const typeCards = KINDS.map((kind) => ({
+const typeCards = KINDS.filter((kind) => kind.id === 'romantic').map((kind) => ({
   ...kind,
   theme: THEMES[kind.defaultTheme],
   sample:
-    kind.id === 'romantic'
-      ? 'Para Camila · de Andrés'
-      : kind.id === 'birthday'
-        ? 'Hoy el mundo celebra'
-        : 'La Navidad sabe a ti',
+    'Para Camila · de Andrés'
 }))
 
 const steps = [
